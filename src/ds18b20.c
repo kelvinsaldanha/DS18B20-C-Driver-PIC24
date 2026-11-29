@@ -1,21 +1,21 @@
 /**
  * @file ds18b20.c
- * @brief Implementacao do driver DS18B20 para PIC24FJ256GB106/XC16.
+ * @brief DS18B20 driver implementation for PIC24FJ256GB106 / XC16.
  */
 
 #include "ds18b20.h"
 #include "user.h"
 
 #if (DS18B20_PIN_CONFIGURED == 0U)
-#error "Configure o pino DQ no bloco CONFIGURACAO DO PINO DQ de ds18b20.h."
+#error "Configure the DQ pin in the DQ PIN CONFIGURATION block of ds18b20.h."
 #else
 
 #ifndef FCY
-#error "FCY deve ser definido antes do uso de libpic30.h. Verifique user.h."
+#error "FCY must be defined before using libpic30.h. Check user.h."
 #endif
 
 /* ========================================================================== */
-/* COMANDOS OFICIAIS                                                          */
+/* OFFICIAL COMMANDS                                                          */
 /* ========================================================================== */
 
 #define DS18B20_CMD_READ_ROM              0x33U
@@ -26,7 +26,7 @@
 #define DS18B20_CMD_READ_POWER_SUPPLY     0xB4U
 
 /* ========================================================================== */
-/* INDICES, MASCARAS E CRC                                                    */
+/* INDICES, MASKS AND CRC                                                     */
 /* ========================================================================== */
 
 #define DS18B20_SP_TEMPERATURE_LSB        0U
@@ -58,7 +58,7 @@
 #define DS18B20_RAW_UNITS_PER_CELSIUS     16.0f
 
 /* ========================================================================== */
-/* TIMING DO DATASHEET                                                        */
+/* DATASHEET TIMING                                                           */
 /* ========================================================================== */
 
 #define DS18B20_BUS_IDLE_CHECK_US         5U
@@ -84,14 +84,14 @@
 #define DS18B20_MICROSECONDS_PER_MS       1000UL
 #define DS18B20_ROUND_UP_TO_MS_BIAS       999UL
 
-/* Macros, e nao funcoes, evitam que o overhead de chamada altere os slots
-   quando o projeto for compilado sem otimizacao. */
+/* Macros, not functions, prevent call overhead from altering the slots
+   when the project is compiled without optimization. */
 #define PRV_DRIVE_LOW() do { DS18B20_DQ_LAT = 0; } while (0)
 #define PRV_RELEASE_BUS() do { DS18B20_DQ_LAT = 1; } while (0)
 #define PRV_READ_BUS() (DS18B20_DQ_PORT != 0)
 
 /* ========================================================================== */
-/* PROTOTIPOS PRIVADOS                                                        */
+/* PRIVATE PROTOTYPES                                                         */
 /* ========================================================================== */
 
 static void prv_clear_state(ds18b20_t *sensor);
@@ -113,7 +113,7 @@ static ds18b20_status_t prv_read_scratchpad(
     uint8_t scratchpad[DS18B20_SCRATCHPAD_SIZE]);
 
 /* ========================================================================== */
-/* GPIO E TEMPORIZACAO                                                        */
+/* GPIO AND TIMING                                                            */
 /* ========================================================================== */
 
 static void prv_clear_state(ds18b20_t *sensor)
@@ -145,19 +145,19 @@ static ds18b20_status_t prv_reset_and_presence(void)
         return DS18B20_BUS_ERROR;
     }
 
-    /* Uma interrupcao durante este LOW apenas prolonga o reset. Isso e seguro
-       porque esta biblioteca exige alimentacao externa, nao parasita. */
+    /* An interrupt during this LOW only extends the reset. This is safe
+       because this library requires external power, not parasitic. */
     PRV_DRIVE_LOW();
     __delay_us(DS18B20_RESET_LOW_US);
 
-    /* Protege somente a liberacao e a janela critica de presence. */
+    /* Protect only the release and the critical presence window. */
     SET_AND_SAVE_CPU_IPL(saved_ipl, DS18B20_TIMING_CRITICAL_IPL);
     PRV_RELEASE_BUS();
     __delay_us(DS18B20_PRESENCE_SAMPLE_US);
     presence_detected = !PRV_READ_BUS();
     RESTORE_CPU_IPL(saved_ipl);
 
-    /* Completa tRSTH >= 480 us antes de permitir o proximo slot. */
+    /* Complete tRSTH >= 480 us before allowing the next slot. */
     __delay_us(DS18B20_RESET_HIGH_REMAINDER_US);
 
     if (!PRV_READ_BUS())
@@ -246,7 +246,7 @@ static uint8_t prv_read_byte(void)
 }
 
 /* ========================================================================== */
-/* CRC, ROM E SCRATCHPAD                                                      */
+/* CRC, ROM AND SCRATCHPAD                                                    */
 /* ========================================================================== */
 
 static uint8_t prv_crc8(const uint8_t *data, uint8_t length)
@@ -433,7 +433,7 @@ static ds18b20_status_t prv_read_scratchpad(
 }
 
 /* ========================================================================== */
-/* API PUBLICA                                                                */
+/* PUBLIC API                                                                 */
 /* ========================================================================== */
 
 ds18b20_status_t DS18B20_Init(ds18b20_t *sensor)
@@ -448,8 +448,8 @@ ds18b20_status_t DS18B20_Init(ds18b20_t *sensor)
 
     prv_clear_state(sensor);
 
-    /* Sequencia sem glitch: o pino permanece como entrada ate ODC e LAT
-       estarem preparados para representar o estado liberado. */
+    /* Glitch-free sequence: the pin remains an input until ODC and LAT
+       are ready to represent the released state. */
     DS18B20_DQ_TRIS = 1;
     DS18B20_DQ_CONFIG_DIGITAL();
     DS18B20_DQ_LAT = 1;
@@ -718,8 +718,8 @@ ds18b20_status_t DS18B20_ReadRawTemperature(ds18b20_t *sensor,
 
     packed_temperature &= valid_bits_mask;
 
-    /* Conversao explicita de complemento de dois, sem depender de cast
-       implementation-defined quando o bit de sinal estiver ativo. */
+    /* Explicit two's-complement conversion, without relying on
+       implementation-defined casts when the sign bit is set. */
     if ((packed_temperature & DS18B20_SIGN_MASK) != 0U)
     {
         signed_temperature =
@@ -810,7 +810,8 @@ ds18b20_status_t DS18B20_ReadTemperatureBlocking(ds18b20_t *sensor,
     sensor->conversion_in_progress = false;
     sensor->conversion_valid = false;
 
-    /* Depois do limite oficial, um reset diferencia timeout de falha fisica. */
+    /* After the official limit, a reset distinguishes timeout from
+       physical failure. */
     status = prv_reset_and_presence();
     if (status != DS18B20_OK)
     {
@@ -869,7 +870,7 @@ ds18b20_status_t DS18B20_SetResolution(ds18b20_t *sensor,
     prv_write_byte(scratchpad[DS18B20_SP_TL]);
     prv_write_byte(new_configuration);
 
-    /* Se a verificacao falhar, 12 bits fornece o timeout mais conservador. */
+    /* If verification fails, 12 bits provides the most conservative timeout. */
     sensor->resolution = DS18B20_RESOLUTION_12_BIT;
     sensor->conversion_valid = false;
 
