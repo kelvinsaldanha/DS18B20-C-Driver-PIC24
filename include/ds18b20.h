@@ -1,15 +1,16 @@
 /**
  * @file ds18b20.h
- * @brief Driver bare-metal para um sensor DS18B20 no PIC24FJ256GB106.
+ * @brief Bare-metal driver for a DS18B20 sensor on the PIC24FJ256GB106.
  *
- * A biblioteca implementa o protocolo 1-Wire por GPIO, valida o CRC do
- * scratchpad e oferece conversao de temperatura bloqueante e nao bloqueante.
+ * The library implements the 1-Wire protocol over GPIO, validates the
+ * scratchpad CRC, and provides both blocking and non-blocking temperature
+ * conversion.
  *
- * Ligacao prevista: VDD em 3,3 V, GND comum e resistor pull-up de 4,7 kOhms
- * entre DQ e 3,3 V.
+ * Intended wiring: VDD at 3.3 V, common GND, and a 4.7 kOhm pull-up
+ * resistor between DQ and 3.3 V.
  *
- * @note Esta versao suporta um unico DS18B20, alimentado externamente por VDD.
- * @warning Alimentacao parasita e strong pull-up nao sao suportados.
+ * @note This version supports a single externally powered DS18B20 via VDD.
+ * @warning Parasitic power and strong pull-up are not supported.
  */
 
 #ifndef DS18B20_H
@@ -24,14 +25,14 @@ extern "C" {
 #endif
 
 /* ========================================================================== */
-/* CONFIGURACAO DO PINO DQ                                                    */
+/* DQ PIN CONFIGURATION                                                       */
 /* ========================================================================== */
 
 /**
- * @brief Indica se o pino DQ ja foi configurado.
+ * @brief Indicates whether the DQ pin has already been configured.
  *
- * DQ conectado a RD5 do PIC24FJ256GB106, em modo open-drain.
- * RD5 e digital; a configuracao digital adicional pode permanecer vazia.
+ * DQ is connected to RD5 of the PIC24FJ256GB106, in open-drain mode.
+ * RD5 is digital; the additional digital configuration can be left empty.
  *
  * @code
  * #define DS18B20_PIN_CONFIGURED 1U
@@ -41,8 +42,8 @@ extern "C" {
  * #define DS18B20_DQ_ODC         ODCDbits.ODD5
  * @endcode
  *
- * Para um pino exclusivamente digital, DS18B20_DQ_CONFIG_DIGITAL() pode ficar
- * com a implementacao vazia padrao.
+ * For an exclusively digital pin, DS18B20_DQ_CONFIG_DIGITAL() can use the
+ * default empty implementation.
  */
 #ifndef DS18B20_PIN_CONFIGURED
 #define DS18B20_PIN_CONFIGURED 1U
@@ -73,7 +74,7 @@ extern "C" {
 #endif
 
 /* ========================================================================== */
-/* CONSTANTES PUBLICAS                                                        */
+/* PUBLIC CONSTANTS                                                           */
 /* ========================================================================== */
 
 #define DS18B20_ROM_SIZE           8U
@@ -82,7 +83,7 @@ extern "C" {
 #define DS18B20_FAMILY_CODE        0x28U
 
 /**
- * @brief Codigos de retorno da biblioteca.
+ * @brief Library return codes.
  */
 typedef enum
 {
@@ -102,10 +103,10 @@ typedef enum
 } ds18b20_status_t;
 
 /**
- * @brief Resolucao configuravel do termometro.
+ * @brief Configurable thermometer resolution.
  *
- * Os valores numericos correspondem diretamente aos bits R1:R0 do byte de
- * configuracao do DS18B20.
+ * The numeric values map directly to the R1:R0 bits of the DS18B20
+ * configuration byte.
  */
 typedef enum
 {
@@ -116,7 +117,7 @@ typedef enum
 } ds18b20_resolution_t;
 
 /**
- * @brief ROM Code de 64 bits do DS18B20.
+ * @brief 64-bit ROM Code of the DS18B20.
  */
 typedef struct
 {
@@ -126,10 +127,10 @@ typedef struct
 } ds18b20_rom_t;
 
 /**
- * @brief Estado de uma instancia do driver.
+ * @brief State of a driver instance.
  *
- * Os campos sao publicos para permitir inspecao durante depuracao, mas devem
- * ser modificados somente pelas funcoes DS18B20_.
+ * Fields are public to allow inspection during debugging, but must only be
+ * modified by the DS18B20_ functions.
  */
 typedef struct
 {
@@ -141,149 +142,149 @@ typedef struct
 } ds18b20_t;
 
 /* ========================================================================== */
-/* API PUBLICA                                                                */
+/* PUBLIC API                                                                 */
 /* ========================================================================== */
 
 /**
- * @brief Inicializa o GPIO e identifica o unico DS18B20 do barramento.
+ * @brief Initializes the GPIO and identifies the single DS18B20 on the bus.
  *
- * Le o ROM Code, valida seu CRC e family code, confirma alimentacao externa e
- * identifica a resolucao atual pelo scratchpad.
+ * Reads the ROM Code, validates its CRC and family code, confirms external
+ * power, and identifies the current resolution from the scratchpad.
  *
- * @param[out] sensor Instancia que recebera o estado do driver.
- * @return DS18B20_OK em caso de sucesso ou um codigo de erro especifico.
- * @note A temperatura de power-on (+85 graus Celsius) nao e marcada como uma
- *       conversao valida.
- * @warning O pino DQ precisa estar configurado no inicio deste arquivo.
+ * @param[out] sensor Instance that will receive the driver state.
+ * @return DS18B20_OK on success or a specific error code.
+ * @note The power-on temperature (+85 degrees Celsius) is not marked as a
+ *       valid conversion.
+ * @warning The DQ pin must be configured at the top of this file.
  */
 ds18b20_status_t DS18B20_Init(ds18b20_t *sensor);
 
 /**
- * @brief Executa reset 1-Wire e verifica o presence pulse.
+ * @brief Performs a 1-Wire reset and checks for a presence pulse.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @return DS18B20_OK, DS18B20_DEVICE_NOT_FOUND, DS18B20_BUS_ERROR ou erro de
- *         estado/parametro.
- * @note Invalida qualquer conversao em andamento ou resultado anterior.
- * @warning Nao chamar durante uma operacao de outro dispositivo no mesmo
- *          barramento.
+ * @param[in,out] sensor Initialized instance.
+ * @return DS18B20_OK, DS18B20_DEVICE_NOT_FOUND, DS18B20_BUS_ERROR, or a
+ *         state/parameter error.
+ * @note Invalidates any ongoing conversion or previous result.
+ * @warning Do not call during an operation of another device on the same bus.
  */
 ds18b20_status_t DS18B20_Reset(ds18b20_t *sensor);
 
 /**
- * @brief Verifica se existe um dispositivo respondendo ao reset 1-Wire.
+ * @brief Checks whether a device is responding to the 1-Wire reset.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] present Recebe true quando um presence pulse valido for lido.
- * @return DS18B20_OK quando o barramento foi avaliado ou DS18B20_BUS_ERROR em
- *         caso de barramento preso em LOW.
- * @note Sensor ausente e informado por present=false, sem transformar a
- *       consulta em erro de execucao.
- * @warning A consulta invalida o estado de conversao anterior.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] present Set to true when a valid presence pulse is read.
+ * @return DS18B20_OK when the bus was evaluated, or DS18B20_BUS_ERROR if the
+ *         bus is stuck LOW.
+ * @note A missing sensor is reported via present=false, without turning the
+ *       query into an execution error.
+ * @warning The query invalidates the previous conversion state.
  */
 ds18b20_status_t DS18B20_IsPresent(ds18b20_t *sensor, bool *present);
 
 /**
- * @brief Inicia uma conversao de temperatura sem bloquear o programa.
+ * @brief Starts a temperature conversion without blocking the program.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @return DS18B20_OK ou um codigo de erro.
- * @note Use DS18B20_IsConversionComplete() antes de ler a temperatura.
+ * @param[in,out] sensor Initialized instance.
+ * @return DS18B20_OK or an error code.
+ * @note Use DS18B20_IsConversionComplete() before reading the temperature.
  */
 ds18b20_status_t DS18B20_StartConversion(ds18b20_t *sensor);
 
 /**
- * @brief Consulta o bit de conclusao da conversao.
+ * @brief Queries the conversion completion bit.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] complete Recebe true quando a conversao estiver concluida.
- * @return DS18B20_OK, DS18B20_NOT_READY ou um codigo de erro.
- * @note A funcao executa apenas um read slot e nao aguarda a conversao.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] complete Set to true when the conversion is complete.
+ * @return DS18B20_OK, DS18B20_NOT_READY, or an error code.
+ * @note The function performs only one read slot and does not wait for the
+ *       conversion.
  */
 ds18b20_status_t DS18B20_IsConversionComplete(ds18b20_t *sensor,
                                                bool *complete);
 
 /**
- * @brief Le os nove bytes do scratchpad e valida seu CRC.
+ * @brief Reads the nine scratchpad bytes and validates their CRC.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] scratchpad Buffer com pelo menos DS18B20_SCRATCHPAD_SIZE bytes.
- * @return DS18B20_OK ou um codigo de erro, incluindo DS18B20_CRC_ERROR.
- * @note O buffer de saida somente e alterado depois de um CRC valido.
- * @warning Nao pode ser chamada enquanto a conversao estiver em andamento.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] scratchpad Buffer with at least DS18B20_SCRATCHPAD_SIZE bytes.
+ * @return DS18B20_OK or an error code, including DS18B20_CRC_ERROR.
+ * @note The output buffer is only modified after a valid CRC.
+ * @warning Cannot be called while a conversion is in progress.
  */
 ds18b20_status_t DS18B20_ReadScratchpad(
     ds18b20_t *sensor,
     uint8_t scratchpad[DS18B20_SCRATCHPAD_SIZE]);
 
 /**
- * @brief Le a ultima conversao valida no formato bruto do sensor.
+ * @brief Reads the last valid conversion in the sensor's raw format.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] raw_temperature Valor assinado em unidades de 1/16 grau Celsius.
- * @return DS18B20_OK ou um codigo de erro.
- * @note Bits indefinidos das resolucoes 9, 10 e 11 bits sao zerados.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] raw_temperature Signed value in 1/16 degree Celsius units.
+ * @return DS18B20_OK or an error code.
+ * @note Undefined bits from 9, 10, and 11-bit resolutions are zeroed.
  */
 ds18b20_status_t DS18B20_ReadRawTemperature(ds18b20_t *sensor,
                                              int16_t *raw_temperature);
 
 /**
- * @brief Le a ultima conversao valida em graus Celsius.
+ * @brief Reads the last valid conversion in degrees Celsius.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] temperature_c Temperatura em graus Celsius.
- * @return DS18B20_OK ou um codigo de erro.
- * @note Esta funcao nao inicia uma nova conversao e nao bloqueia por centenas
- *       de milissegundos.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] temperature_c Temperature in degrees Celsius.
+ * @return DS18B20_OK or an error code.
+ * @note This function does not start a new conversion and does not block for
+ *       hundreds of milliseconds.
  */
 ds18b20_status_t DS18B20_ReadTemperature(ds18b20_t *sensor,
                                           float *temperature_c);
 
 /**
- * @brief Executa uma medicao completa de forma bloqueante e com timeout.
+ * @brief Performs a complete blocking measurement with a timeout.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[out] temperature_c Temperatura em graus Celsius.
- * @return DS18B20_OK ou um codigo de erro, incluindo DS18B20_TIMEOUT.
- * @note O timeout e derivado da resolucao configurada.
- * @warning Durante a espera, o PIC continua atendendo interrupcoes, mas esta
- *          funcao bloqueia o fluxo principal.
+ * @param[in,out] sensor Initialized instance.
+ * @param[out] temperature_c Temperature in degrees Celsius.
+ * @return DS18B20_OK or an error code, including DS18B20_TIMEOUT.
+ * @note The timeout is derived from the configured resolution.
+ * @warning During the wait, the PIC keeps servicing interrupts, but this
+ *          function blocks the main flow.
  */
 ds18b20_status_t DS18B20_ReadTemperatureBlocking(ds18b20_t *sensor,
                                                   float *temperature_c);
 
 /**
- * @brief Altera a resolucao no scratchpad do DS18B20.
+ * @brief Changes the resolution in the DS18B20 scratchpad.
  *
- * @param[in,out] sensor Instancia inicializada.
- * @param[in] resolution Nova resolucao.
- * @return DS18B20_OK ou um codigo de erro.
- * @note TH e TL sao preservados. A configuracao nao e copiada automaticamente
- *       para EEPROM, evitando desgaste por escritas repetidas.
+ * @param[in,out] sensor Initialized instance.
+ * @param[in] resolution New resolution.
+ * @return DS18B20_OK or an error code.
+ * @note TH and TL are preserved. The configuration is not automatically
+ *       copied to EEPROM, avoiding wear from repeated writes.
  */
 ds18b20_status_t DS18B20_SetResolution(ds18b20_t *sensor,
                                         ds18b20_resolution_t resolution);
 
 /**
- * @brief Calcula o CRC-8 Maxim/Dallas de um bloco de dados.
+ * @brief Computes the Maxim/Dallas CRC-8 of a data block.
  *
- * @param[in] data Dados processados em ordem LSB first.
- * @param[in] length Quantidade de bytes.
- * @param[out] calculated_crc CRC calculado.
- * @return DS18B20_OK ou erro de parametro/ponteiro.
+ * @param[in] data Data processed LSB first.
+ * @param[in] length Number of bytes.
+ * @param[out] calculated_crc Computed CRC.
+ * @return DS18B20_OK or a parameter/pointer error.
  */
 ds18b20_status_t DS18B20_CalculateCRC(const uint8_t *data,
                                        uint8_t length,
                                        uint8_t *calculated_crc);
 
 /**
- * @brief Compara o CRC calculado com um CRC recebido.
+ * @brief Compares the computed CRC with a received CRC.
  *
- * @param[in] data Dados protegidos pelo CRC.
- * @param[in] length Quantidade de bytes protegidos.
- * @param[in] expected_crc CRC recebido do dispositivo.
- * @param[out] valid Recebe true quando os CRCs coincidirem.
- * @return DS18B20_OK ou erro de parametro/ponteiro.
+ * @param[in] data Data protected by the CRC.
+ * @param[in] length Number of protected bytes.
+ * @param[in] expected_crc CRC received from the device.
+ * @param[out] valid Set to true when the CRCs match.
+ * @return DS18B20_OK or a parameter/pointer error.
  */
 ds18b20_status_t DS18B20_VerifyCRC(const uint8_t *data,
                                     uint8_t length,
