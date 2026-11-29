@@ -1,0 +1,30 @@
+# MPLAB X / XC16 build artifacts
+build/
+dist/
+nbproject/private/
+
+# Object files
+*.o
+*.obj
+*.elf
+*.hex
+*.map
+*.lst
+*.d
+*.p1
+*.pre
+*.sym
+*.hxl
+*.sdb
+
+# MPLAB X local settings
+.mplab/
+.mc/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
